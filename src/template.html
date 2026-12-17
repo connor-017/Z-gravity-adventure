@@ -38,6 +38,15 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
 .ship-sel .arr{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:18px;line-height:1}
 .ship-sel .arr:hover{background:rgba(79,216,255,.15)}
 .ship-sel .info{flex:1;min-width:0}
+.lvl-sel{display:flex;align-items:center;gap:14px;padding:12px 16px;margin-bottom:10px}
+.lvl-sel .arr{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:18px;line-height:1}
+.lvl-sel .arr:hover{background:rgba(230,214,180,.15)}
+.lvl-sel .info{flex:1;min-width:0}
+.lvl-sel .ln{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:2px;color:var(--orange);text-transform:uppercase;font-weight:700}
+.lvl-sel .dots{display:flex;gap:5px}.lvl-sel .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15)}.lvl-sel .dots i.on{background:var(--gold)}
+.lvl-sel .nm{font-weight:900;font-size:20px;font-style:italic;margin-top:2px}
+.lvl-sel .ds{font-size:12px;color:var(--mut);margin-top:2px;line-height:1.4}
+.credit{font-size:10px;color:var(--mut);margin-top:8px;letter-spacing:.3px}
 .skins{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .sk{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:11px;font-weight:700}
 .sk::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}
@@ -56,6 +65,7 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:9px 18px;margin-top:24px;font-size:12px;color:#c3d0ea}
 .controls div{display:flex;align-items:center;gap:6px}
 .controls kbd{margin-right:2px}
+.credits{margin-top:10px;font-size:10px;color:rgba(154,149,138,.75);letter-spacing:.3px;line-height:1.5}
 .best{margin-top:18px;font-size:12px;color:var(--mut);letter-spacing:1px}
 .best b{color:var(--gold)}
 
@@ -179,6 +189,7 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
   <div class="prog"><div class="pl"><span>Hành trình</span><span id="distLbl">0 / 5400 km</span></div><div class="bar" id="pbar"><div id="distBar"></div></div></div>
   <div class="tr">
     <button class="ib" id="bSound" title="Âm thanh (M)"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button class="ib" id="bMusic" title="Nhạc nền (N)"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
     <button class="ib" id="bQual" title="Chất lượng đồ hoạ (Q)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
     <button class="ib" id="bRestart" title="Chơi lại (R)"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
     <button class="ib" id="bPause" title="Tạm dừng (P)"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
@@ -190,7 +201,7 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
     <div class="meter"><span>Thân tàu</span><div class="mb"><i id="hullBar"></i></div></div>
     <div class="meter"><span>Năng lượng</span><div class="mb"><i id="enBar"></i></div></div>
   </div>
-  <div class="br panel"><div class="lbl">Cổng năng lượng</div><div class="gv"><span id="gates">00</span><small> / 42</small></div></div>
+  <div class="br panel"><div class="lbl">Cổng năng lượng</div><div class="gv"><span id="gates">00</span><small id="gTot"> / 42</small></div></div>
   <div class="bc">
     <div class="btns">
       <button class="pill" id="bFree">Bay tự do <kbd>F</kbd></button>
@@ -214,9 +225,18 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
 
 <div id="menu" class="screen">
   <div class="card">
-    <div class="tag"><i></i>06 tinh vực / 42 cổng / 05 hố đen</div>
+    <div class="tag"><i></i><span id="tagLbl">06 tinh vực / 42 cổng / 05 hố đen</span></div>
     <h1>Gravity<span class="g2">Flight</span></h1>
-    <p class="lead">Một hệ sao quay quanh hố đen khổng lồ. Xuyên qua hố giun, mượn lực hấp dẫn của hành tinh và hố đen để bứt tốc — chỉ đừng vượt qua chân trời sự kiện.</p>
+    <p class="lead" id="leadP">Một hệ sao quay quanh hố đen khổng lồ. Xuyên qua hố giun, mượn lực hấp dẫn của hành tinh và hố đen để bứt tốc — chỉ đừng vượt qua chân trời sự kiện.</p>
+    <div class="lvl-sel panel">
+      <button class="arr" id="lPrev">‹</button>
+      <div class="info">
+        <div class="ln"><span id="lNum">Màn 1 / 4</span><span class="dots" id="lDots"></span></div>
+        <div class="nm" id="lName">Hố Đen</div>
+        <div class="ds" id="lDesc"></div>
+      </div>
+      <button class="arr" id="lNext">›</button>
+    </div>
     <div class="ship-sel panel">
       <button class="arr" id="sPrev">‹</button>
       <div class="info">
@@ -226,6 +246,7 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
         <div class="stat"><span>Bẻ lái</span><b id="sHan"></b></div>
         <div class="stat"><span>Giáp</span><b id="sArm"></b></div>
         <div class="skins hidden" id="sSkins"></div>
+        <div class="credit hidden" id="sCredit"></div>
       </div>
       <button class="arr" id="sNext">›</button>
     </div>
@@ -236,9 +257,10 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
       <div><kbd>W</kbd><kbd>S</kbd> Độ cao</div>
       <div><kbd>Space</kbd> Xoay vòng (phá đá)</div>
       <div><kbd>V</kbd> Đổi tàu · <kbd>B</kbd> Skin</div>
-      <div><kbd>F</kbd> Bay tự do</div>
+      <div><kbd>F</kbd> Bay tự do · <kbd>N</kbd> Nhạc</div>
     </div>
     <div class="best" id="bestLbl"></div>
+    <div class="credits">Ảnh nền: NASA SVS Deep Star Maps · ESO/S. Brunier (CC BY 4.0) · Hành tinh: Solar System Scope (CC BY 4.0)</div>
   </div>
 </div>
 
@@ -269,6 +291,7 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
     </div>
     <div class="newbest hidden" id="eBest">★ KỶ LỤC MỚI ★</div>
     <div class="row">
+      <button class="btn-main hidden" id="bNext">Màn tiếp ›</button>
       <button class="btn-main" id="bAgain">Bay lại <kbd>Enter</kbd></button>
       <button class="btn-ghost" id="bMenu2">Menu</button>
     </div>
