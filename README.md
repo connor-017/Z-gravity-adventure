@@ -13,6 +13,7 @@ Game bay tàu vũ trụ 3D chạy trên trình duyệt, làm bằng [Three.js](h
 | Shift | Tăng tốc |
 | Space | Xoay vòng (phá thiên thạch) |
 | V | Đổi tàu |
+| B | Đổi skin (tàu Coyote) |
 | F | Bay tự do (bất tử) |
 | P / Esc | Tạm dừng |
 | R | Chơi lại |

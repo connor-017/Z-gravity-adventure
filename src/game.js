@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { COYOTE_TEX, COYOTE_GEO, COYOTE_SCALE } from './coyote_assets.js';
 
 /* =====================================================================
    GRAVITY FLIGHT — config
@@ -31,6 +32,14 @@ const SHIPS = [
     primary: 0x21c4e8, secondary: 0x1c2645, glow: 0x8affea },
   { name: 'Titan Hauler', desc: 'Giáp dày · chịu va chạm tốt',  speed: 62, boost: 116, lat: 27, hull: 150, dmg: 0.7,
     primary: 0x8d5cf6, secondary: 0x2b2b38, glow: 0xff7ae0 },
+  { name: 'Coyote',       desc: 'Cánh lưỡi liềm · cân bằng, giáp khá', speed: 70, boost: 132, lat: 36, hull: 120, dmg: 0.85,
+    glow: 0x8fe6ff, model: 'coyote',
+    skins: [
+      { id: 'orig',    name: 'Xanh đêm', emis: 0x9fffe0, glow: 0x8fe6ff },
+      { id: 'teal',    name: 'Ngọc lam', emis: 0xa0fff0, glow: 0x9afff0 },
+      { id: 'amber',   name: 'Hổ phách', emis: 0xffc878, glow: 0xffc070 },
+      { id: 'crimson', name: 'Đỏ thẫm',  emis: 0xff8a70, glow: 0xff7a60 },
+    ] },
 ];
 
 /* =====================================================================
@@ -472,8 +481,75 @@ function buildShip(cfg, li) {
   g.userData = { engines, flames, glow: new THREE.Color(cfg.glow), navs: [navR, navG] };
   return g;
 }
+/* ---------- Coyote: real model (OBJ → quantized), 4 skins ---------- */
+const texLoader = new THREE.TextureLoader();
+const texCache = {};
+function coyTex(key, srgb = true) {
+  if (texCache[key]) return texCache[key];
+  const t = texLoader.load(COYOTE_TEX[key]);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return (texCache[key] = t);
+}
+function b64(str, Type) { const bin = atob(str); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Type(u.buffer); }
+const COY_S = 9.6 / 797, COY_C = new V3(0, -60, 23);
+function coyPoint(x, y, z) { return new V3(-x, y, -z).sub(COY_C).multiplyScalar(COY_S); }
+function coyGeometry(g) {
+  const q = b64(g.p, Int16Array), uq = b64(g.u, Int16Array);
+  const pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i += 3) {
+    const v = coyPoint(q[i] / 32767 * COYOTE_SCALE, q[i + 1] / 32767 * COYOTE_SCALE, q[i + 2] / 32767 * COYOTE_SCALE);
+    pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z;
+  }
+  const uv = new Float32Array(uq.length); for (let i = 0; i < uq.length; i++) uv[i] = uq[i] / 4096;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(b64(g.i, g.i32 ? Uint32Array : Uint16Array), 1));
+  geo.computeVertexNormals();
+  return geo;
+}
+function buildCoyote(cfg) {
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ map: coyTex('orig'), normalMap: coyTex('normal', false), emissiveMap: coyTex('emis'),
+    emissive: new THREE.Color(0x9fffe0), emissiveIntensity: 1.6, metalness: 0.45, roughness: 0.42 });
+  const winMat = new THREE.MeshStandardMaterial({ map: coyTex('hcol'), normalMap: coyTex('hnorm', false), emissiveMap: coyTex('hemis'),
+    emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.5, metalness: 0.6, roughness: 0.3, alphaTest: 0.3, side: THREE.DoubleSide });
+  g.add(new THREE.Mesh(coyGeometry(COYOTE_GEO.Mat_2), hullMat));
+  g.add(new THREE.Mesh(coyGeometry(COYOTE_GEO.Mat_1), winMat));
+  const matGlow = new THREE.MeshBasicMaterial({ color: hdr(cfg.glow, 1.1), toneMapped: false });
+  const flameMat = new THREE.MeshBasicMaterial({ color: hdr(cfg.glow, 0.7), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const engines = [], flames = [];
+  [[0, -52, -345, 0.3], [189, -80, -399, 0.23], [-189, -80, -399, 0.23]].forEach(([x, y, z, rad]) => {
+    const p = coyPoint(x, y, z);
+    const noz = new THREE.Mesh(new THREE.CircleGeometry(rad, 20), matGlow); noz.position.copy(p).add(new V3(0, 0, 0.05)); g.add(noz);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.85, 2.4, 14, 1, true), flameMat);
+    fl.geometry.rotateX(Math.PI / 2); fl.geometry.translate(0, 0, 1.2); fl.position.copy(p).add(new V3(0, 0, 0.05)); g.add(fl);
+    flames.push(fl); engines.push(p.clone().add(new V3(0, 0, 0.2)));
+  });
+  g.userData = { engines, flames, glow: new THREE.Color(cfg.glow), hullMat, matGlow, flameMat, coyote: true };
+  return g;
+}
+let skinIdx = clamp(parseInt(store('gf_skin') || '0', 10) || 0, 0, 3);
+function applySkin() {
+  const c = SHIPS[3], m = shipModels[3], sk = c.skins[skinIdx];
+  m.userData.hullMat.map = coyTex(sk.id); m.userData.hullMat.emissive.set(sk.emis); m.userData.hullMat.needsUpdate = true;
+  m.userData.glow.set(sk.glow); m.userData.matGlow.color.copy(hdr(sk.glow, 1.1)); m.userData.flameMat.color.copy(hdr(sk.glow, 0.7));
+}
+function renderSkins() {
+  const box = $('sSkins'), has = !!cfg().skins;
+  box.classList.toggle('hidden', !has); $('bSkin').classList.toggle('hidden', !has);
+  if (!has) return;
+  box.innerHTML = cfg().skins.map((k, i) => `<button class="sk${i === skinIdx ? ' on' : ''}" data-i="${i}" style="--c:#${new THREE.Color(k.glow).getHexString()}">${k.name}</button>`).join('');
+}
+function cycleSkin(d) {
+  if (!cfg().skins) return;
+  skinIdx = (skinIdx + d + 4) % 4; store('gf_skin', String(skinIdx)); applySkin(); renderSkins();
+  if (state !== 'menu') toast('Skin: ' + cfg().skins[skinIdx].name);
+}
+
 const shipRoot = new THREE.Group(); scene.add(shipRoot);
-const shipModels = SHIPS.map((c, i) => { const m = buildShip(c, i); m.visible = false; shipRoot.add(m); return m; });
+const shipModels = SHIPS.map((c, i) => { const m = c.model === 'coyote' ? buildCoyote(c) : buildShip(c, i); m.visible = false; shipRoot.add(m); return m; });
 const shield = new THREE.Mesh(new THREE.SphereGeometry(4.2, 24, 16), new THREE.MeshBasicMaterial({ color: hdr(0x5dffa8, 1.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true }));
 shipRoot.add(shield);
 
@@ -672,7 +748,9 @@ const Sfx = {
    game state
    ===================================================================== */
 let state = 'menu';         // menu | countdown | playing | paused | dying | over
-let shipIdx = clamp(parseInt(store('gf_ship') || '0', 10) || 0, 0, 2);
+const DEFAULT_SHIP = 3; // Coyote
+const savedShip = parseInt(store('gf_ship') ?? '', 10);
+let shipIdx = Number.isNaN(savedShip) ? DEFAULT_SHIP : clamp(savedShip, 0, SHIPS.length - 1);
 const P = new V3(), Vel = new V3();
 let speed = 0, energy = 100, hull = 100, score = 0, combo = 0, nextGate = 0;
 let gatesPassed = 0, crystalsGot = 0, slings = 0, smashed = 0, flightTime = 0;
@@ -717,6 +795,7 @@ function selectShip(i, keepHull) {
   $('sSpd').style.setProperty('--w', (c.boost / 140 * 100) + '%');
   $('sHan').style.setProperty('--w', (c.lat / 45 * 100) + '%');
   $('sArm').style.setProperty('--w', (c.hull / c.dmg / 215 * 100) + '%');
+  renderSkins();
 }
 
 function setSector(s, instant) {
@@ -1152,6 +1231,7 @@ addEventListener('keydown', (e) => {
   switch (e.code) {
     case 'Space': e.preventDefault(); doRoll(); break;
     case 'KeyV': cycleShip(1); break;
+    case 'KeyB': cycleSkin(1); break;
     case 'KeyF': toggleFree(); break;
     case 'KeyP': case 'Escape': if (state === 'paused') pause(false); else pause(true); break;
     case 'KeyR': if (state !== 'menu') startGame(); break;
@@ -1169,7 +1249,8 @@ $('bRestart').onclick = () => { if (state !== 'menu') startGame(); };
 $('bPause').onclick = () => pause(state !== 'paused'); $('bResume').onclick = () => pause(false);
 $('bMenu').onclick = toMenu; $('bMenu2').onclick = toMenu;
 $('sPrev').onclick = () => cycleShip(-1); $('sNext').onclick = () => cycleShip(1);
-$('bFree').onclick = toggleFree; $('bShip').onclick = () => cycleShip(1);
+$('bFree').onclick = toggleFree; $('bShip').onclick = () => cycleShip(1); $('bSkin').onclick = () => cycleSkin(1);
+$('sSkins').addEventListener('click', (e) => { const b = e.target.closest('.sk'); if (b) { skinIdx = +b.dataset.i - 1; cycleSkin(1); } });
 $('bSound').onclick = toggleSound; $('bQual').onclick = toggleQuality;
 document.querySelectorAll('button').forEach((b) => b.addEventListener('mouseup', () => b.blur()));
 
@@ -1209,6 +1290,7 @@ function loop(now) {
 }
 
 resize();
+applySkin();
 selectShip(shipIdx, false);
 resetRun();
 updateBest();

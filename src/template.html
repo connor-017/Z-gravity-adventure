@@ -38,6 +38,10 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
 .ship-sel .arr{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:18px;line-height:1}
 .ship-sel .arr:hover{background:rgba(79,216,255,.15)}
 .ship-sel .info{flex:1;min-width:0}
+.skins{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sk{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:11px;font-weight:700}
+.sk::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}
+.sk.on{border-color:var(--c);background:rgba(255,255,255,.1)}
 .ship-sel .nm{font-weight:800;font-size:17px;letter-spacing:.5px}
 .ship-sel .ds{font-size:12px;color:var(--mut);margin:2px 0 8px}
 .stat{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;margin-top:4px}
@@ -191,6 +195,7 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
     <div class="btns">
       <button class="pill" id="bFree">Bay tự do <kbd>F</kbd></button>
       <button class="pill" id="bShip">Đổi tàu <kbd>V</kbd></button>
+      <button class="pill hidden" id="bSkin">Skin <kbd>B</kbd></button>
     </div>
     <div class="hint">A D / ← → Lái · W S / ↑ ↓ Độ cao · Shift Tăng tốc · Space Xoay vòng</div>
   </div>
@@ -220,6 +225,7 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
         <div class="stat"><span>Tốc độ</span><b id="sSpd"></b></div>
         <div class="stat"><span>Bẻ lái</span><b id="sHan"></b></div>
         <div class="stat"><span>Giáp</span><b id="sArm"></b></div>
+        <div class="skins hidden" id="sSkins"></div>
       </div>
       <button class="arr" id="sNext">›</button>
     </div>
@@ -229,7 +235,7 @@ h1 .g2{display:block;background:linear-gradient(90deg,#d9a05a,#f3e2c0);-webkit-b
       <div><kbd>Shift</kbd> Tăng tốc</div>
       <div><kbd>W</kbd><kbd>S</kbd> Độ cao</div>
       <div><kbd>Space</kbd> Xoay vòng (phá đá)</div>
-      <div><kbd>V</kbd> Đổi tàu</div>
+      <div><kbd>V</kbd> Đổi tàu · <kbd>B</kbd> Skin</div>
       <div><kbd>F</kbd> Bay tự do</div>
     </div>
     <div class="best" id="bestLbl"></div>
